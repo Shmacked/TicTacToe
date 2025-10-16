@@ -1,0 +1,17 @@
+take each category - player1, player2, tie.
+find the most recurring number and count how many nodes have it out of total nodes to establish probability.
+after that has been determined, you can figure out which is probably the case, winning, losing, or drawing.
+use the proper method to determine how to trim the nodes, ie category order.
+
+all == = greatest eval
+
+
+maybe change the algorithm to remove children that don't have the same status as the parent from "best_children"?
+
+
+  o
+ xx
+x o
+
+[0, 0, 2, 0, 1, 1, 1, 0, 2]
+[4, 2, 4, 5, 3]
