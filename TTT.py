@@ -1,3 +1,10 @@
+import torch
+
+class PlacementError(Exception):
+    def __init__(self, message):
+        self.message = message
+        super().__init__(self.message)
+
 class ttt:
     def __init__(self, player1="player1", player2="computer", board=[0, 0, 0, 0, 0, 0, 0, 0, 0], pl1=1, GoM=True, ai_type="tree", ai_res=None):
         self.player1 = ""
@@ -61,7 +68,7 @@ class ttt:
                 if not self.gameover():
                     self.change_turn()
             else:
-                print(f"{where + 1} has already been played!")
+                raise PlacementError(f"{where + 1} has already been played!")
         else:
             if self.gom:
                 if self.winner != "tie":
@@ -70,10 +77,12 @@ class ttt:
                     print("Game over! Game ended in a tie!")
         self.check_winner()
 
-    def available_slots(self):
+    def available_slots(self, board=None):
+        if board is None:
+            board = self.board
         arr = []
-        for i in range(0, len(self.board)):
-            if self.board[i] == 0:
+        for i in range(0, len(board)):
+            if board[i] == 0:
                 arr.append(i)
         return arr
 
@@ -100,12 +109,10 @@ class ttt:
         else:
             return True
 
-
-    def count_zeros(self):
-        zeros = 0
-        for each in self.board:
-            if each == 0:
-                zeros += 1
+    def count_zeros(self, board=None):
+        if board is None:
+            board = self.board
+        zeros = sum([1 for e in board if e == 0])
         return zeros
 
     def __determine_turn(self):
@@ -127,6 +134,8 @@ class ttt:
     def computer_move(self):
         if self.ai_type == "tree":
             self.ai.best_move(self.board)
+        if self.ai_type == "nn":
+            self.ai.best_move(self.board)
 
     def display_board(self, board=None):
         if board is None:
@@ -145,3 +154,73 @@ class ttt:
         print("" + x4 + "|" + x5 + "|" + x6)
         print("------")
         print("" + x7 + "|" + x8 + "|" + x9)
+    
+    def normalize_board(self, board=None):
+        if board is None:
+            board = self.board
+        return [(0 if x == 0 else (1 if x == 1 else -1)) for x in board]
+
+    def denormalize_board(self, board=None):
+        if board is None:
+            board = self.board
+        return [(0 if x == 0 else (1 if x == 1 else 2)) for x in board]
+    
+    def to_hidden_board(self, board=None):
+        if board is None:
+            board = self.board
+        hidden_board = []
+        # [empty?, x?, o?]
+        [hidden_board.extend([1 if e == 0 else 0, 1 if e == 1 else 0, 1 if e == 2 else 0]) for e in board]
+        return hidden_board
+    def to_hidden_board_tensor(self, board=None):
+        if board is None:
+            board = self.board
+        return torch.tensor(self.to_hidden_board(board=board)).float()
+    
+    def to_tensor(self, board=None):
+        if board is None:
+            board = self.board
+        return torch.tensor(self.normalize_board(board=board))
+    
+    def reward(self):
+        if self.winner == "tie":
+            return 0
+        elif self.winner == self.player1:
+            return 1
+        else:
+            return -1
+    
+    def invert_board(self, board=None):
+        if board is None:
+            board = self.board
+        return [2 if x == 1 else (1 if x == 2 else 0) for x in board]
+
+    def history_to_states(self):
+        states = []
+        piece = 1
+        board = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+        for v in self.game_history:
+            board[v - 1] = piece
+            piece = 1 if piece == 2 else 2
+            states.append(list(e for e in board))
+        return states
+    
+    def count_turns(self, board=None):
+        if board is None:
+            board = self.board
+        return board.count(1) + board.count(2)
+    
+    def rotate_board(self, board=None):
+        if board is None:
+            board = self.board
+        _board = list(board)
+        _board[0] = board[6]
+        _board[1] = board[3]
+        _board[2] = board[0]
+        _board[3] = board[7]
+        _board[4] = board[4]
+        _board[5] = board[1]
+        _board[6] = board[8]
+        _board[7] = board[5]
+        _board[8] = board[2]
+        return _board
